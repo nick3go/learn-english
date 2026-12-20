@@ -83,17 +83,34 @@ function wordProgress(id){return state.data.progress.find(p=>p.word_id===id)||{c
 function readLastLesson(){
   try{return JSON.parse(localStorage.getItem("learnEnglishLastLesson")||"null")}catch(e){return null}
 }
-function stageName(stage){return stage===1?"Spoznavanje besed":stage===2?"Izbirni odgovori":stage===3?"Mešana vaja":"Neznana stopnja"}
-function resumeLastLesson(){
-  const last=readLastLesson();
-  if(last&&[1,2,3].includes(Number(last.stage)))startLesson(last.id,Number(last.stage));
+function stageName(stage){return stage===1?"Spoznavanje besed":stage===2?"Izbirni odgovori":stage===3?"Mešana vaja":"Stopnja še ni bila zabeležena"}
+function findLastLesson(lessons){
+  const saved=readLastLesson();
+  if(saved&&lessons.some(l=>l.id===saved.id))return saved;
+  const recent=(state.data.progress||[]).filter(p=>p.last_practised_at).sort((a,b)=>new Date(b.last_practised_at)-new Date(a.last_practised_at));
+  for(const entry of recent){
+    const lesson=lessons.find(l=>(l.words||[]).some(w=>w.id===entry.word_id));
+    if(lesson)return {id:lesson.id,title:lesson.title,stage:null};
+  }
+  return null;
+}
+function resumeLastLesson(id,stage){
+  if(id&&[1,2,3].includes(Number(stage)))startLesson(id,Number(stage));
 }
 function renderHome(){
   setUserbar();
   const lessons=state.data.lessons||[];
   let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo in stopnjo učenja.</p>';
-  const last=readLastLesson(),lastLesson=last&&lessons.find(l=>l.id===last.id);
-  if(lastLesson&&[1,2,3].includes(Number(last.stage)))out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">Nazadnje ste reševali</p><h2 style="margin:2px 0">'+esc(lastLesson.title)+'</h2><p style="margin:0 0 10px">Stopnja '+Number(last.stage)+': '+stageName(Number(last.stage))+'</p><button class="secondary" onclick="resumeLastLesson()">Odpri zadnjo stopnjo</button></section>';
+  const last=findLastLesson(lessons),lastLesson=last&&lessons.find(l=>l.id===last.id);
+  if(lastLesson){
+    const stage=Number(last.stage),hasStage=[1,2,3].includes(stage);
+    out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">'+(hasStage?"Nazadnje ste reševali":"Nazadnja vadena lekcija")+'</p><h2 style="margin:2px 0">'+esc(lastLesson.title)+'</h2><p style="margin:0 0 10px">Stopnja: '+stageName(hasStage?stage:null)+'</p>';
+    if(hasStage)out+='<button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\','+stage+')">Odpri zadnjo stopnjo</button>';
+    else out+='<div class="actions"><button onclick="resumeLastLesson(\''+lastLesson.id+'\',1)">1. Besede</button><button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\',2)">2. Izbirni</button><button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\',3)">3. Mešana</button></div>';
+    out+='</section>';
+  }else{
+    out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">Zadnje učenje</p><p style="margin:4px 0 0">Ko začnete lekcijo, se bosta tukaj prikazali zadnja lekcija in stopnja.</p></section>';
+  }
   if(!lessons.length) out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
   out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1. Besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2. Izbirni</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3. Mešana</button></div></article>').join("")+'</div>';
   const practiced=(state.data.progress||[]).length;
