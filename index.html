@@ -20,7 +20,7 @@
     .lesson-card h2{margin:0 0 5px;font-size:1.25rem}.lesson-card p{margin:4px 0 14px}.actions{display:flex;gap:9px;flex-wrap:wrap}
     label{display:block;font-weight:700;margin:14px 0 6px}input,textarea{width:100%;border:1px solid #aebbad;border-radius:10px;padding:12px;background:#fff;color:#26352d}
     textarea{min-height:80px;resize:vertical}.row{display:flex;gap:12px;align-items:center}.row>*{flex:1}
-    .big{font-size:clamp(2rem,7vw,3.8rem);font-weight:800;text-align:center;margin:15px 0 4px;color:#31543f}
+    .big{font-size:clamp(2rem,7vw,3.8rem);font-weight:800;text-align:center;margin:15px 0 4px;color:#31543f}.pronunciation-display{font-size:.48em;font-weight:600;color:#788b7d;white-space:nowrap;vertical-align:baseline}
     .meaning{text-align:center;font-size:1.5rem;margin:0 0 18px}.center{text-align:center}.stack{display:grid;gap:12px}.choice{width:100%;text-align:left;background:#e8efe8;color:#26352d}.choice:hover{background:#d9e7da}
     .feedback{min-height:30px;font-weight:700;margin:10px 0}.ok{color:#277044}.bad{color:#a13d37}
     .progress{height:10px;border-radius:10px;background:#e3e9e1;overflow:hidden}.progress>span{display:block;height:100%;background:#79a77e}
@@ -98,24 +98,29 @@ function wordProgress(id){return state.data.progress.find(p=>p.word_id===id)||{c
 function renderHome(){
   setUserbar();
   const lessons=state.data.lessons||[];
-  let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo in vadite besede v treh stopnjah.</p>';
+  let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo in stopnjo učenja.</p>';
   if(!lessons.length) out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
-  out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="learnLesson(\''+l.id+'\')">Začni učenje</button></div></article>').join("")+'</div>';
+  out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1. Spoznaj besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2. Izbirni odgovori</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3. Mešana vaja</button></div></article>').join("")+'</div>';
   const practiced=(state.data.progress||[]).length;
   if(practiced) out += "<p class=\"muted small\">Vadili ste že " + practiced + " besed.</p>";
   app.innerHTML=out;
 }
 function getLesson(id){return state.data.lessons.find(l=>l.id===id)}
-function learnLesson(id){
+function startLesson(id,stage){
   state.lesson=getLesson(id);if(!state.lesson||!state.lesson.words.length)return;
-  state.words=state.lesson.words;state.index=0;state.mode="learn";renderLearn();
+  state.words=state.lesson.words;
+  if(stage===1){state.index=0;state.mode="learn";renderLearn()}
+  else beginStage(stage);
+}
+function learnLesson(id){startLesson(id,1)}
+function englishDisplay(word){
+  return esc(word.english)+(word.pronunciation?' <span class="pronunciation-display">('+esc(word.pronunciation)+')</span>':'');
 }
 function renderLearn(){
   const w=state.words[state.index];
-  const spelling=esc(w.english)+(w.pronunciation?' ('+esc(w.pronunciation)+')':'');
-  app.innerHTML='<section class="word-card"><p class="muted center">1. stopnja · '+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+Math.round((state.index+1)/state.words.length*100)+'%"></span></div><div class="big">'+spelling+'</div><p class="meaning">'+esc(w.slovenian)+'</p><div class="center"><button onclick="nextLearn()">'+(state.index+1<state.words.length?"Naprej":"Začni vajo")+'</button></div></section>';
+  app.innerHTML='<section class="word-card"><p class="muted center">1. stopnja · '+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+Math.round((state.index+1)/state.words.length*100)+'%"></span></div><div class="big">'+englishDisplay(w)+'</div><p class="meaning">'+esc(w.slovenian)+'</p><div class="center"><button onclick="nextLearn()">'+(state.index+1<state.words.length?"Naprej":"Dokončaj stopnjo")+'</button></div></section>';
 }
-function nextLearn(){if(state.index+1<state.words.length){state.index++;renderLearn()}else beginStage(2)}
+function nextLearn(){if(state.index+1<state.words.length){state.index++;renderLearn()}else stageComplete(1)}
 function makeTask(word,direction,type){return {word,direction,type}}
 function beginStage(stage){
   state.stage=stage;state.completed=0;
@@ -129,22 +134,24 @@ function beginStage(stage){
 }
 function normalise(s){return String(s||"").trim().toLocaleLowerCase("en").replace(/\s+/g," ")}
 function renderStageQuestion(){
-  if(!state.queue.length){
-    if(state.stage===2){beginStage(3);return}
-    finishPractice();return;
-  }
+  if(!state.queue.length){stageComplete(state.stage);return}
   const q=state.queue[0],w=q.word,total=state.words.length*4;
   const progress=Math.round(state.completed/total*100);
   const fromEnglish=q.direction==="en-sl";
-  const prompt=fromEnglish?w.english:w.slovenian;
+  const prompt=fromEnglish?englishDisplay(w):esc(w.slovenian);
   const answer=fromEnglish?w.slovenian:w.english;
   const questionText=fromEnglish?"Kaj pomeni ta beseda?":"Kako se ta beseda reče po angleško?";
   const heading=state.stage===2?"2. stopnja · Izbirni odgovori":"3. stopnja · Mešana vaja";
-  let body='<p class="center">'+questionText+'</p><div class="big">'+esc(prompt)+'</div>';
+  let body='<p class="center">'+questionText+'</p><div class="big">'+prompt+'</div>';
   if(q.type==="choice"){
     const pool=state.words.map(x=>fromEnglish?x.slovenian:x.english).filter(x=>normalise(x)!==normalise(answer));
     const choices=[answer,...pool.sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
-    body+='<div class="stack">'+choices.map(choice=>'<button class="choice" onclick="answerQuiz(\''+encodeURIComponent(choice)+'\')">'+esc(choice)+'</button>').join("")+'</div>';
+    body+='<div class="stack">'+choices.map(choice=>{
+      const correct=normalise(choice)===normalise(answer);
+      const word=!fromEnglish?state.words.find(x=>normalise(x.english)===normalise(choice)):null;
+      const label=word?englishDisplay(word):esc(choice);
+      return '<button class="choice" data-correct="'+correct+'" onclick="answerQuiz(\'\',this.dataset.correct===\'true\')">'+label+'</button>';
+    }).join("")+'</div>';
   }else{
     body+='<form class="stack" onsubmit="event.preventDefault();answerQuiz(document.getElementById(\'typed-answer\').value)"><label for="typed-answer" class="center">'+(fromEnglish?"Slovenski pomen":"Angleška beseda")+'</label><input id="typed-answer" autocomplete="off" autocapitalize="off" required><button type="submit">Preveri</button></form>';
   }
@@ -152,10 +159,10 @@ function renderStageQuestion(){
   if(q.type==="writing")document.getElementById("typed-answer").focus();
 }
 async function saveAnswer(w,correct){try{await api("answer",{username:state.username,wordId:w.id,correct})}catch(e){console.error(e)}}
-function answerQuiz(value){
+function answerQuiz(value,choiceCorrect=null){
   const q=state.queue[0],w=q.word,fromEnglish=q.direction==="en-sl";
   const expected=fromEnglish?w.slovenian:w.english;
-  const correct=normalise(value)===normalise(expected);
+  const correct=choiceCorrect===null?normalise(value)===normalise(expected):choiceCorrect;
   document.querySelectorAll(".choice, #typed-answer, form button").forEach(el=>el.disabled=true);
   const f=document.getElementById("feedback");f.className="feedback center "+(correct?"ok":"bad");f.textContent=correct?"Pravilno!":"Pravilen odgovor: "+expected;
   saveAnswer(w,correct);
@@ -163,8 +170,13 @@ function answerQuiz(value){
   document.getElementById("nextQ").style.display="inline-block";
 }
 function advance(){state.queue.shift();renderStageQuestion()}
-function finishPractice(){
-  app.innerHTML='<section class="panel center"><h1 class="welcome">Lekcija končana!</h1><p>Uspešno ste rešili vse naloge, tudi tiste, ki ste jih prej zgrešili.</p><div class="actions" style="justify-content:center"><button onclick="learnLesson(\''+state.lesson.id+'\')">Ponovi lekcijo</button><button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>';
+function stageComplete(stage){
+  if(stage===3){
+    app.innerHTML='<section class="panel center"><h1 class="welcome">Lekcija končana!</h1><p>Uspešno ste rešili vse naloge, tudi tiste, ki ste jih prej zgrešili.</p><div class="actions" style="justify-content:center"><button onclick="startLesson(\''+state.lesson.id+'\',1)">Ponovi lekcijo</button><button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>';
+    return;
+  }
+  const next=stage+1,label=next===2?"izbirnih odgovorov":"mešane vaje";
+  app.innerHTML='<section class="panel center"><h1 class="welcome">Stopnja končana!</h1><p>'+ (stage===1?"Vse besede ste spoznali.":"Vse naloge te stopnje so rešene.")+'</p><div class="actions" style="justify-content:center"><button onclick="beginStage('+next+')">Nadaljuj na '+next+'. stopnjo · '+label+'</button><button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>';
 }
 function showAdmin(){
   setUserbar();
