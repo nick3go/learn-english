@@ -55,11 +55,6 @@ async function rpc(name,args={}){
 async function api(action,extra={}){
   if(action==="learner-data") return await rpc("learn_english_get_data",{p_username:extra.username});
   if(action==="answer") return await rpc("learn_english_record_answer",{p_username:extra.username,p_word_id:extra.wordId,p_is_correct:extra.correct});
-  if(action==="admin-setup"){
-    const ok=await rpc("learn_english_admin_setup",{p_setup_token:extra.setupToken,p_new_password:extra.password});
-    if(!ok)throw new Error("Koda je napačna ali je bila že uporabljena.");
-    return {ok:true};
-  }
   if(action==="admin-data"){
     const data=await rpc("learn_english_admin_api",{p_password:extra.password,p_action:"list",p_data:{}});
     if(!data?.ok)throw new Error(data?.message||"Napaka skrbnika.");
@@ -154,17 +149,10 @@ function finishPractice(){
 }
 function showAdmin(){
   setUserbar();
-  app.innerHTML='<section class="panel"><h1 class="welcome">Urejanje lekcij</h1><p>Dodajajte besede in pripravljajte vaje.</p><div class="notice small">Ta vstop je ločen od uporabniških imen učencev.</div><div class="actions"><button onclick="adminLoginForm()">Prijava skrbnika</button><button class="secondary" onclick="adminSetupForm()">Prva nastavitev gesla</button><button class="secondary" onclick="goHome()">Nazaj</button></div></section>';
+  app.innerHTML='<section class="panel"><h1 class="welcome">Urejanje lekcij</h1><p>Dodajajte besede in pripravljajte vaje.</p><div class="notice small">Ta vstop je ločen od uporabniških imen učencev.</div><div class="actions"><button onclick="adminLoginForm()">Prijava skrbnika</button><button class="secondary" onclick="goHome()">Nazaj</button></div></section>';
 }
 function adminLoginForm(){
   app.innerHTML='<section class="panel"><h1 class="welcome">Prijava skrbnika</h1><form onsubmit="event.preventDefault();adminLogin(document.getElementById(\'admin-password\').value)"><label for="admin-password">Geslo skrbnika</label><input id="admin-password" type="password" autocomplete="current-password" required><p><button>Prijava</button> <button type="button" class="secondary" onclick="showAdmin()">Nazaj</button></p></form><p id="admin-error" class="bad"></p></section>';
-}
-function adminSetupForm(){
-  app.innerHTML='<section class="panel"><h1 class="welcome">Prva nastavitev</h1><p>Vnesite enkratno nastavitveno kodo, nato izberite svoje geslo skrbnika.</p><form onsubmit="event.preventDefault();adminSetup()"><label for="setup-token">Enkratna nastavitvena koda</label><input id="setup-token" type="password" autocomplete="off" required><label for="new-admin-password">Novo geslo (najmanj 10 znakov)</label><input id="new-admin-password" type="password" minlength="10" autocomplete="new-password" required><p><button>Nastavi geslo</button> <button type="button" class="secondary" onclick="showAdmin()">Nazaj</button></p></form><p id="admin-error" class="bad"></p></section>';
-}
-async function adminSetup(){
-  const setupToken=document.getElementById("setup-token").value,password=document.getElementById("new-admin-password").value;
-  try{await api("admin-setup",{setupToken,password});state.adminPassword=password;await loadAdmin()}catch(e){document.getElementById("admin-error").textContent=e.message}
 }
 async function adminLogin(password){
   try{await api("admin-data",{password});state.adminPassword=password;await loadAdmin()}catch(e){document.getElementById("admin-error").textContent=e.message}
