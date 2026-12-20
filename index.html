@@ -40,16 +40,42 @@
 <main id="app"><div class="panel center"><p>Nalaganje …</p></div></main>
 <footer><button class="secondary" onclick="showAdmin()">Urejanje lekcij</button></footer>
 <script>
-const API = "https://ngtkrtabbxrwduleenwn.supabase.co/functions/v1/learn-english";
+const SUPABASE_URL = "https://ngtkrtabbxrwduleenwn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_eRvwUkoqMNtX7xHTa_w-sQ_5IeedVRV";
 const app = document.getElementById("app");
 const userbar = document.getElementById("userbar");
 const state = {username:"",data:{lessons:[],progress:[]},lesson:null,words:[],index:0,correct:0,mode:"",adminPassword:"",adminLessons:[],editing:null};
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(action, extra={}){
-  const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok) throw new Error(data.error||"Povezava ni uspela.");
+async function rpc(name,args={}){
+  const res=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+name,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify(args)});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok)throw new Error(data?.message||data?.hint||"Povezava z bazo ni uspela ("+res.status+").");
   return data;
+}
+async function api(action,extra={}){
+  if(action==="learner-data") return await rpc("learn_english_get_data",{p_username:extra.username});
+  if(action==="answer") return await rpc("learn_english_record_answer",{p_username:extra.username,p_word_id:extra.wordId,p_is_correct:extra.correct});
+  if(action==="admin-setup"){
+    const ok=await rpc("learn_english_admin_setup",{p_setup_token:extra.setupToken,p_new_password:extra.password});
+    if(!ok)throw new Error("Koda je napačna ali je bila že uporabljena.");
+    return {ok:true};
+  }
+  if(action==="admin-data"){
+    const data=await rpc("learn_english_admin_api",{p_password:extra.password,p_action:"list",p_data:{}});
+    if(!data?.ok)throw new Error(data?.message||"Napaka skrbnika.");
+    return {lessons:data.lessons||[]};
+  }
+  if(action==="admin-save"){
+    const data=await rpc("learn_english_admin_api",{p_password:extra.password,p_action:"save",p_data:extra.lesson});
+    if(!data?.ok)throw new Error(data?.message||"Lekcije ni bilo mogoče shraniti.");
+    return data;
+  }
+  if(action==="admin-delete"){
+    const data=await rpc("learn_english_admin_api",{p_password:extra.password,p_action:"delete",p_data:{lesson_id:extra.lessonId}});
+    if(!data?.ok)throw new Error(data?.message||"Lekcije ni bilo mogoče izbrisati.");
+    return data;
+  }
+  throw new Error("Neznano dejanje.");
 }
 function setUserbar(){
   userbar.innerHTML=state.username ? '<span class="small">Uči se: <strong>'+esc(state.username)+'</strong></span><button class="secondary small" onclick="switchUser()">Zamenjaj učenca</button>' : "";
