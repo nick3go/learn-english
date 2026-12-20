@@ -95,10 +95,20 @@ function switchUser(){localStorage.removeItem("learnEnglishUsername");state.user
 function goHome(){if(!state.username){showLogin();return}refreshHome()}
 async function refreshHome(){try{state.data=await api("learner-data",{username:state.username});renderHome()}catch(e){app.innerHTML='<div class="panel bad">'+esc(e.message)+'</div>'}}
 function wordProgress(id){return state.data.progress.find(p=>p.word_id===id)||{correct_count:0,incorrect_count:0}}
+function readLastLesson(){
+  try{return JSON.parse(localStorage.getItem("learnEnglishLastLesson")||"null")}catch(e){return null}
+}
+function stageName(stage){return stage===1?"Spoznavanje besed":stage===2?"Izbirni odgovori":stage===3?"Mešana vaja":"Neznana stopnja"}
+function resumeLastLesson(){
+  const last=readLastLesson();
+  if(last&&[1,2,3].includes(Number(last.stage)))startLesson(last.id,Number(last.stage));
+}
 function renderHome(){
   setUserbar();
   const lessons=state.data.lessons||[];
   let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo in stopnjo učenja.</p>';
+  const last=readLastLesson(),lastLesson=last&&lessons.find(l=>l.id===last.id);
+  if(lastLesson&&[1,2,3].includes(Number(last.stage)))out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">Nazadnje ste reševali</p><h2 style="margin:2px 0">'+esc(lastLesson.title)+'</h2><p style="margin:0 0 10px">Stopnja '+Number(last.stage)+': '+stageName(Number(last.stage))+'</p><button class="secondary" onclick="resumeLastLesson()">Odpri zadnjo stopnjo</button></section>';
   if(!lessons.length) out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
   out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1. Besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2. Izbirni</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3. Mešana</button></div></article>').join("")+'</div>';
   const practiced=(state.data.progress||[]).length;
@@ -109,6 +119,7 @@ function getLesson(id){return state.data.lessons.find(l=>l.id===id)}
 function startLesson(id,stage){
   state.lesson=getLesson(id);if(!state.lesson||!state.lesson.words.length)return;
   state.words=state.lesson.words;
+  localStorage.setItem("learnEnglishLastLesson",JSON.stringify({id:state.lesson.id,title:state.lesson.title,stage:Number(stage)}));
   if(stage===1){state.index=0;state.mode="learn";renderLearn()}
   else beginStage(stage);
 }
@@ -124,6 +135,7 @@ function nextLearn(){if(state.index+1<state.words.length){state.index++;renderLe
 function makeTask(word,direction,type){return {word,direction,type}}
 function beginStage(stage){
   state.stage=stage;state.completed=0;
+  if(state.lesson)localStorage.setItem("learnEnglishLastLesson",JSON.stringify({id:state.lesson.id,title:state.lesson.title,stage:Number(stage)}));
   if(stage===2){
     state.queue=state.words.flatMap(w=>["sl-en","en-sl"].flatMap(direction=>[makeTask(w,direction,"choice"),makeTask(w,direction,"choice")]));
     state.queue.sort(()=>Math.random()-.5);
