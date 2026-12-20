@@ -17,10 +17,10 @@
     main{max-width:900px;margin:0 auto;padding:30px 20px 70px}.welcome{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2}.muted{color:#607064}
     .panel,.lesson-card,.word-card{background:white;border:1px solid #e0e7dc;border-radius:18px;padding:22px;box-shadow:0 4px 16px #2c463308}
     .panel{max-width:600px;margin:30px auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:16px;margin-top:22px}
-    .lesson-card h2{margin:0 0 5px;font-size:1.25rem}.lesson-card p{margin:4px 0 14px}.actions{display:flex;gap:9px;flex-wrap:wrap}
+    .lesson-card h2{margin:0 0 5px;font-size:1.25rem}.lesson-card p{margin:4px 0 14px}.actions{display:flex;gap:9px;flex-wrap:wrap}.lesson-card .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.lesson-card .actions button{min-width:0;padding:9px 5px;font-size:.82rem;line-height:1.2}
     label{display:block;font-weight:700;margin:14px 0 6px}input,textarea{width:100%;border:1px solid #aebbad;border-radius:10px;padding:12px;background:#fff;color:#26352d}
     textarea{min-height:80px;resize:vertical}.row{display:flex;gap:12px;align-items:center}.row>*{flex:1}
-    .big{font-size:clamp(2rem,7vw,3.8rem);font-weight:800;text-align:center;margin:15px 0 4px;color:#31543f}.pronunciation-display{font-size:.48em;font-weight:600;color:#788b7d;white-space:nowrap;vertical-align:baseline}
+    .big{font-size:clamp(2rem,7vw,3.8rem);font-weight:800;text-align:center;margin:15px 0 4px;color:#31543f}.pronunciation-display{font-size:.68em;font-weight:600;color:#788b7d;white-space:nowrap;vertical-align:baseline}
     .meaning{text-align:center;font-size:1.5rem;margin:0 0 18px}.center{text-align:center}.stack{display:grid;gap:12px}.choice{width:100%;text-align:left;background:#e8efe8;color:#26352d}.choice:hover{background:#d9e7da}
     .feedback{min-height:30px;font-weight:700;margin:10px 0}.ok{color:#277044}.bad{color:#a13d37}
     .progress{height:10px;border-radius:10px;background:#e3e9e1;overflow:hidden}.progress>span{display:block;height:100%;background:#79a77e}
@@ -29,7 +29,7 @@
     .admin-item{background:#f4f7f2;border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
     .small{font-size:.9rem}.notice{background:#fff4d8;border:1px solid #efd99b;border-radius:12px;padding:12px;margin:14px 0}
     footer{text-align:center;color:#718074;padding:25px}footer button{padding:7px 12px;font-size:.85rem}
-    @media(max-width:600px){main{padding:22px 14px 50px}.top{padding:12px 14px}.word-row{grid-template-columns:1fr 1fr}.word-row button{grid-column:span 2}.row{display:block}.lesson-card,.panel,.word-card{padding:18px}}
+    @media(max-width:600px){main{padding:22px 14px 50px}.top{padding:12px 14px}.word-row{grid-template-columns:1fr 1fr}.word-row button{grid-column:span 2}.row{display:block}.lesson-card,.panel,.word-card{padding:18px}.lesson-card .actions{gap:5px}.lesson-card .actions button{padding:8px 3px;font-size:.74rem}}
   </style>
 </head>
 <body>
@@ -100,7 +100,7 @@ function renderHome(){
   const lessons=state.data.lessons||[];
   let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo in stopnjo učenja.</p>';
   if(!lessons.length) out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
-  out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1. Spoznaj besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2. Izbirni odgovori</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3. Mešana vaja</button></div></article>').join("")+'</div>';
+  out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1. Besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2. Izbirni</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3. Mešana</button></div></article>').join("")+'</div>';
   const practiced=(state.data.progress||[]).length;
   if(practiced) out += "<p class=\"muted small\">Vadili ste že " + practiced + " besed.</p>";
   app.innerHTML=out;
@@ -126,6 +126,13 @@ function beginStage(stage){
   state.stage=stage;state.completed=0;
   if(stage===2){
     state.queue=state.words.flatMap(w=>["sl-en","en-sl"].flatMap(direction=>[makeTask(w,direction,"choice"),makeTask(w,direction,"choice")]));
+    state.queue.sort(()=>Math.random()-.5);
+    for(let i=1;i<state.queue.length;i++){
+      if(state.queue[i].word.id===state.queue[i-1].word.id){
+        const swap=state.queue.findIndex((task,index)=>index>i&&task.word.id!==state.queue[i-1].word.id);
+        if(swap>=0){const temp=state.queue[i];state.queue[i]=state.queue[swap];state.queue[swap]=temp;}
+      }
+    }
   }else{
     state.queue=state.words.flatMap(w=>["sl-en","en-sl"].flatMap(direction=>[makeTask(w,direction,"choice"),makeTask(w,direction,"writing")]));
     state.queue.sort(()=>Math.random()-.5);
