@@ -77,6 +77,8 @@ function renderHome(){
   let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo. Najprej spoznajte besede, nato jih vadite.</p>';
   if(!lessons.length) out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
   out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="learnLesson(\''+l.id+'\')">Spoznaj besede</button><button class="secondary" onclick="beginPractice(\''+l.id+'\',\'choice\')">Izbirni odgovor</button><button class="secondary" onclick="beginPractice(\''+l.id+'\',\'typing\')">Vpiši besedo</button></div></article>').join("")+'</div>';
+  const practiced=(state.data.progress||[]).length;
+  if(practiced) out += "<p class=\"muted small\">Vadili ste že " + practiced + " besed.</p>";
   app.innerHTML=out;
 }
 function getLesson(id){return state.data.lessons.find(l=>l.id===id)}
