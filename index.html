@@ -24,7 +24,7 @@
     .meaning{text-align:center;font-size:1.5rem;margin:0 0 18px}.center{text-align:center}.stack{display:grid;gap:12px}.choice{width:100%;text-align:left;background:#e8efe8;color:#26352d}.choice:hover{background:#d9e7da}
     .feedback{min-height:30px;font-weight:700;margin:10px 0}.ok{color:#277044}.bad{color:#a13d37}
     .progress{height:10px;border-radius:10px;background:#e3e9e1;overflow:hidden}.progress>span{display:block;height:100%;background:#79a77e}
-    .word-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;margin:8px 0;align-items:start}.word-row input{min-width:0;font-size:.92rem;padding:10px}
+    .word-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin:8px 0;align-items:start}.word-row input{min-width:0;font-size:.92rem;padding:10px}
     .lesson-admin{border-top:1px solid #e2e8e0;padding-top:18px;margin-top:18px}.admin-list{display:grid;gap:10px;margin-top:14px}
     .admin-item{background:#f4f7f2;border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
     .small{font-size:.9rem}.notice{background:#fff4d8;border:1px solid #efd99b;border-radius:12px;padding:12px;margin:14px 0}
@@ -112,7 +112,8 @@ function learnLesson(id){
 }
 function renderLearn(){
   const w=state.words[state.index];
-  app.innerHTML='<section class="word-card"><p class="muted center">1. stopnja · '+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+Math.round((state.index+1)/state.words.length*100)+'%"></span></div><div class="big">'+esc(w.english)+'</div><p class="meaning">'+esc(w.slovenian)+'</p>'+(w.example_english?'<p class="center"><em>'+esc(w.example_english)+'</em>'+(w.example_slovenian?'<br>'+esc(w.example_slovenian):"")+'</p>':"")+'<div class="center"><button onclick="nextLearn()">'+(state.index+1<state.words.length?"Naprej":"Začni vajo")+'</button></div></section>';
+  const spelling=esc(w.english)+(w.pronunciation?' ('+esc(w.pronunciation)+')':'');
+  app.innerHTML='<section class="word-card"><p class="muted center">1. stopnja · '+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+Math.round((state.index+1)/state.words.length*100)+'%"></span></div><div class="big">'+spelling+'</div><p class="meaning">'+esc(w.slovenian)+'</p><div class="center"><button onclick="nextLearn()">'+(state.index+1<state.words.length?"Naprej":"Začni vajo")+'</button></div></section>';
 }
 function nextLearn(){if(state.index+1<state.words.length){state.index++;renderLearn()}else beginStage(2)}
 function makeTask(word,direction,type){return {word,direction,type}}
@@ -190,13 +191,13 @@ function renderEditor(){
   document.getElementById("editor").innerHTML='<div class="lesson-admin"><h2>'+(l.id?"Uredi lekcijo":"Nova lekcija")+'</h2><label for="lesson-title">Naslov lekcije</label><input id="lesson-title" maxlength="120" value="'+esc(l.title)+'"><label for="lesson-description">Opis (neobvezno)</label><textarea id="lesson-description">'+esc(l.description)+'</textarea><div class="row"><label>Vrstni red<input id="lesson-order" type="number" value="'+Number(l.sort_order||0)+'"></label><label><input id="lesson-published" type="checkbox" '+(l.is_published?"checked":"")+' style="width:auto"> Objavi lekcijo</label></div><h3>Besede</h3><div id="word-rows">'+l.words.map((w,i)=>wordRow(w,i)).join("")+'</div><p><button class="secondary" onclick="addWord()">+ Dodaj besedo</button></p><button onclick="saveLesson()">Shrani lekcijo</button> <button class="secondary" onclick="state.editing=null;renderAdmin()">Prekliči</button><p id="save-error" class="bad"></p></div>';
 }
 function wordRow(w,i){
-  return '<div class="word-row" data-id="'+esc(w.id||"")+'"><input class="en" aria-label="Angleška beseda" placeholder="English" value="'+esc(w.english)+'"><input class="sl" aria-label="Slovenski pomen" placeholder="Slovensko" value="'+esc(w.slovenian)+'"><input class="ex-en" aria-label="Primer v angleščini" placeholder="Primer (EN)" value="'+esc(w.example_english||"")+'"><input class="ex-sl" aria-label="Prevod primera" placeholder="Primer (SL)" value="'+esc(w.example_slovenian||"")+'"><button class="danger" type="button" onclick="this.parentElement.remove()">Odstrani</button></div>';
+  return '<div class="word-row" data-id="'+esc(w.id||"")+'"><input class="en" aria-label="Angleška beseda" placeholder="English" value="'+esc(w.english)+'"><input class="sl" aria-label="Slovenski pomen" placeholder="Slovensko" value="'+esc(w.slovenian)+'"><input class="pronunciation" aria-label="Izgovorjava" placeholder="Izgovorjava (npr. /həˈləʊ/)" value="'+esc(w.pronunciation||"")+'"><button class="danger" type="button" onclick="this.parentElement.remove()">Odstrani</button></div>';
 }
 function addWord(){
-  const box=document.getElementById("word-rows");box.insertAdjacentHTML("beforeend",wordRow({english:"",slovenian:"",example_english:"",example_slovenian:""},box.children.length));
+  const box=document.getElementById("word-rows");box.insertAdjacentHTML("beforeend",wordRow({english:"",slovenian:"",pronunciation:""},box.children.length));
 }
 async function saveLesson(){
-  const rows=[...document.querySelectorAll(".word-row")].map((r,i)=>({id:r.dataset.id||undefined,english:r.querySelector(".en").value,slovenian:r.querySelector(".sl").value,example_english:r.querySelector(".ex-en").value,example_slovenian:r.querySelector(".ex-sl").value,sort_order:i+1})).filter(w=>w.english.trim()&&w.slovenian.trim());
+  const rows=[...document.querySelectorAll(".word-row")].map((r,i)=>({id:r.dataset.id||undefined,english:r.querySelector(".en").value,slovenian:r.querySelector(".sl").value,pronunciation:r.querySelector(".pronunciation").value,sort_order:i+1})).filter(w=>w.english.trim()&&w.slovenian.trim());
   const lesson={id:state.editing.id||undefined,title:document.getElementById("lesson-title").value,description:document.getElementById("lesson-description").value,sort_order:Number(document.getElementById("lesson-order").value||0),is_published:document.getElementById("lesson-published").checked,words:rows};
   try{await api("admin-save",{password:state.adminPassword,lesson});await loadAdmin()}catch(e){document.getElementById("save-error").textContent=e.message}
 }
