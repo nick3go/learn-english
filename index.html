@@ -6,18 +6,18 @@
   <meta name="theme-color" content="#f5f7f1">
   <title>Angleščina po slovensko</title>
   <style>
-    :root{font-family:Arial,Helvetica,sans-serif;color:#26352d;background:#f5f7f1;font-size:18px;line-height:1.5}
-    *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}
+    :root{font-family:Arial,Helvetica,sans-serif;color:#26352d;background:#f4f7f1;font-size:17px;line-height:1.5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#e8f0e5 0,transparent 34%),#f4f7f1}button,input,textarea{font:inherit}
     button{border:0;border-radius:12px;padding:13px 18px;background:#416c55;color:#fff;font-weight:700;cursor:pointer}
     button:hover{background:#31543f}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e0a84a;outline-offset:2px}
     button.secondary{background:#e5ece5;color:#26352d}button.secondary:hover{background:#d7e2d7}
     button.danger{background:#a13d37}button:disabled{opacity:.55;cursor:not-allowed}
-    header{background:#fff;border-bottom:1px solid #dfe6dc} .top{max-width:980px;margin:auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .brand{font-size:1.15rem;font-weight:800;color:#31543f;text-decoration:none}.userbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    main{max-width:900px;margin:0 auto;padding:30px 20px 70px}.welcome{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2}.muted{color:#607064}
+    header{background:rgba(255,255,255,.82);border-bottom:1px solid #dfe6dc;backdrop-filter:blur(12px)} .top{max-width:1080px;margin:auto;padding:15px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+     .brand{display:flex;align-items:center;gap:10px;font-size:1.05rem;font-weight:800;color:#31543f;text-decoration:none}.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#416c55;color:#fff;font-size:.8rem;letter-spacing:.04em}.userbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    main{max-width:1040px;margin:0 auto;padding:34px 24px 70px}.welcome{margin:0 0 8px;font-size:clamp(1.8rem,4vw,2.65rem);line-height:1.15;letter-spacing:-.035em}.muted{color:#607064}.home-hero{position:relative;overflow:hidden;padding:28px 32px;margin-bottom:18px;border:1px solid #d7e4d4;border-radius:24px;background:linear-gradient(120deg,#e7f1e4 0%,#f0f5eb 62%,#f9f4e5 100%)}.home-hero:after{content:'Aa';position:absolute;right:32px;top:50%;transform:translateY(-56%);font-size:clamp(4rem,10vw,8rem);font-weight:800;line-height:1;color:#416c55;opacity:.08;pointer-events:none}.eyebrow{margin:0 0 8px;color:#52735a;font-size:.73rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.home-subtitle{margin:0;color:#58685a;font-size:1.05rem}.home-summary{display:inline-flex;margin-top:18px;padding:6px 11px;border:1px solid #d6e2d3;border-radius:999px;background:#ffffffa8;color:#49664e;font-size:.85rem;font-weight:700}
     .panel,.lesson-card,.word-card{background:white;border:1px solid #e0e7dc;border-radius:18px;padding:22px;box-shadow:0 4px 16px #2c463308}
     .panel{max-width:600px;margin:30px auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:16px;margin-top:22px}
-    .lesson-card h2{margin:0 0 5px;font-size:1.25rem}.lesson-card p{margin:4px 0 14px}.actions{display:flex;gap:9px;flex-wrap:wrap}.lesson-card .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.lesson-card .actions button{min-width:0;padding:9px 5px;font-size:.82rem;line-height:1.2}
+     .lesson-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.lesson-card h2{margin:0 0 5px;font-size:1.22rem;letter-spacing:-.02em}.lesson-card p{margin:4px 0 14px}.lesson-card .eyebrow{margin:0 0 3px}.word-count{flex:0 0 auto;padding:5px 9px;border-radius:999px;background:#edf3eb;color:#52735a;font-size:.77rem;font-weight:700}.actions{display:flex;gap:9px;flex-wrap:wrap}.lesson-card .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:17px}.lesson-card .actions button{min-width:0;padding:9px 5px;font-size:.78rem;line-height:1.2;border-radius:10px}
     label{display:block;font-weight:700;margin:14px 0 6px}input,textarea{width:100%;border:1px solid #aebbad;border-radius:10px;padding:12px;background:#fff;color:#26352d}
     textarea{min-height:80px;resize:vertical}.row{display:flex;gap:12px;align-items:center}.row>*{flex:1}
     .big{font-size:clamp(2rem,7vw,3.8rem);font-weight:800;text-align:center;margin:15px 0 4px;color:#31543f}.pronunciation-display{font-size:.82em;font-weight:600;color:#788b7d;white-space:nowrap;vertical-align:baseline}
@@ -28,13 +28,13 @@
     .lesson-admin{border-top:1px solid #e2e8e0;padding-top:18px;margin-top:18px}.admin-list{display:grid;gap:10px;margin-top:14px}
     .admin-item{background:#f4f7f2;border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
     .small{font-size:.9rem}.notice{background:#fff4d8;border:1px solid #efd99b;border-radius:12px;padding:12px;margin:14px 0}
-    footer{text-align:center;color:#718074;padding:25px}footer button{padding:7px 12px;font-size:.85rem}
-    @media(max-width:600px){main{padding:22px 14px 50px}.top{padding:12px 14px}.word-row{grid-template-columns:1fr 1fr}.word-row button{grid-column:span 2}.row{display:block}.lesson-card,.panel,.word-card{padding:18px}.lesson-card .actions{gap:5px}.lesson-card .actions button{padding:8px 3px;font-size:.74rem}}
+    footer{text-align:center;color:#718074;padding:24px}footer a{display:inline-block;padding:7px 12px;border:1px solid #d8e2d5;border-radius:999px;color:#607064;text-decoration:none;font-size:.82rem}footer a:hover{background:#e8efe7;color:#31543f}
+    @media(max-width:600px){main{padding:22px 14px 50px}.top{padding:12px 14px}.home-hero{padding:23px 20px;border-radius:20px}.home-hero:after{right:12px;opacity:.06}.home-summary{margin-top:14px}.last-session{align-items:flex-start;flex-direction:column;gap:10px;padding:16px}.lesson-grid{grid-template-columns:1fr;gap:12px}.section-heading{margin-top:22px}.word-row{grid-template-columns:1fr 1fr}.word-row button{grid-column:span 2}.row{display:block}.lesson-card,.panel,.word-card{padding:18px}.lesson-card .actions{gap:5px}.lesson-card .actions button{padding:8px 3px;font-size:.74rem}}
   </style>
 </head>
 <body>
 <header><div class="top">
-  <a class="brand" href="#" onclick="goHome();return false">Angleščina po slovensko</a>
+  <a class="brand" href="#" onclick="goHome();return false"><span class="brand-mark">EN</span>Angleščina po slovensko</a>
   <div id="userbar" class="userbar"></div>
 </div></header>
 <main id="app"><div class="panel center"><p>Nalaganje …</p></div></main>
@@ -100,21 +100,23 @@ function resumeLastLesson(id,stage){
 function renderHome(){
   setUserbar();
   const lessons=state.data.lessons||[];
-  let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo in stopnjo učenja.</p>';
+  const wordCount=lessons.reduce((sum,l)=>sum+(l.words||[]).length,0);
+  let out='<section class="home-hero"><p class="eyebrow">Angleščina · malo vsak dan</p><h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="home-subtitle">Izberi lekcijo in utrjuj znanje po korakih.</p><span class="home-summary">'+lessons.length+' lekcij · '+wordCount+' besed</span></section>';
   const last=findLastLesson(lessons),lastLesson=last&&lessons.find(l=>l.id===last.id);
   if(lastLesson){
     const stage=Number(last.stage),hasStage=[1,2,3].includes(stage);
-    out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">'+(hasStage?"Nazadnje ste reševali":"Nazadnje vadena lekcija")+'</p><h2 style="margin:2px 0">'+esc(lastLesson.title)+'</h2><p style="margin:0 0 10px">Stopnja: '+stageName(hasStage?stage:null)+'</p>';
-    if(hasStage)out+='<button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\','+stage+')">Odpri zadnjo stopnjo</button>';
+    out+='<section class="panel last-session"><div><p class="eyebrow">'+(hasStage?"Nazadnje ste reševali":"Nazadnje vadena lekcija")+'</p><h2>'+esc(lastLesson.title)+'</h2><p class="muted small">Stopnja: '+stageName(hasStage?stage:null)+'</p></div><div>';
+    if(hasStage)out+='<button onclick="resumeLastLesson(\''+lastLesson.id+'\','+stage+')">Nadaljuj učenje</button>';
     else out+='<div class="actions"><button onclick="resumeLastLesson(\''+lastLesson.id+'\',1)">1. Besede</button><button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\',2)">2. Izbirni</button><button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\',3)">3. Mešana</button></div>';
-    out+='</section>';
+    out+='</div></section>';
   }else{
-    out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">Zadnje učenje</p><p style="margin:4px 0 0">Ko začnete lekcijo, se bosta tukaj prikazali zadnja lekcija in stopnja.</p></section>';
+    out+='<section class="panel last-session"><div><p class="eyebrow">Začni tukaj</p><h2>Izberi svojo prvo lekcijo</h2><p class="muted small">Ko začneš, bomo shranili zadnjo lekcijo in stopnjo.</p></div><span class="word-count">Pripravljeno za učenje</span></section>';
   }
-  if(!lessons.length) out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
-  out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1. Besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2. Izbirni</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3. Mešana</button></div></article>').join("")+'</div>';
+  out+='<div class="section-heading"><h2>Vse lekcije</h2><span class="muted small">'+(lessons.length?"Izberi stopnjo, ki ti ustreza":"Lekcije še pripravljamo")+'</span></div>';
+  if(!lessons.length)out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
+  else out+='<div class="lesson-grid">'+lessons.map((l,i)=>'<article class="lesson-card"><div class="lesson-card-top"><div><p class="eyebrow">Lekcija '+String(i+1).padStart(2,"0")+'</p><h2>'+esc(l.title)+'</h2></div><span class="word-count">'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</span></div>'+(l.description?'<p class="muted">'+esc(l.description)+'</p>':'<p class="muted">Spoznaj besede in jih utrdi z vajo.</p>')+'<div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1 · Besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2 · Izbirni</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3 · Mešana</button></div></article>').join("")+'</div>';
   const practiced=(state.data.progress||[]).length;
-  if(practiced) out += "<p class=\"muted small\">Vadili ste že " + practiced + " besed.</p>";
+  if(practiced)out+='<p class="muted small center">Vadili ste že '+practiced+' besed.</p>';
   app.innerHTML=out;
 }
 function getLesson(id){return state.data.lessons.find(l=>l.id===id)}
