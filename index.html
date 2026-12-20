@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f1">
+  <title>Angleščina po slovensko</title>
+  <style>
+    :root{font-family:Arial,Helvetica,sans-serif;color:#26352d;background:#f5f7f1;font-size:18px;line-height:1.5}
+    *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}
+    button{border:0;border-radius:12px;padding:13px 18px;background:#416c55;color:#fff;font-weight:700;cursor:pointer}
+    button:hover{background:#31543f}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e0a84a;outline-offset:2px}
+    button.secondary{background:#e5ece5;color:#26352d}button.secondary:hover{background:#d7e2d7}
+    button.danger{background:#a13d37}button:disabled{opacity:.55;cursor:not-allowed}
+    header{background:#fff;border-bottom:1px solid #dfe6dc} .top{max-width:980px;margin:auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{font-size:1.15rem;font-weight:800;color:#31543f;text-decoration:none}.userbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    main{max-width:900px;margin:0 auto;padding:30px 20px 70px}.welcome{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2}.muted{color:#607064}
+    .panel,.lesson-card,.word-card{background:white;border:1px solid #e0e7dc;border-radius:18px;padding:22px;box-shadow:0 4px 16px #2c463308}
+    .panel{max-width:600px;margin:30px auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:16px;margin-top:22px}
+    .lesson-card h2{margin:0 0 5px;font-size:1.25rem}.lesson-card p{margin:4px 0 14px}.actions{display:flex;gap:9px;flex-wrap:wrap}
+    label{display:block;font-weight:700;margin:14px 0 6px}input,textarea{width:100%;border:1px solid #aebbad;border-radius:10px;padding:12px;background:#fff;color:#26352d}
+    textarea{min-height:80px;resize:vertical}.row{display:flex;gap:12px;align-items:center}.row>*{flex:1}
+    .big{font-size:clamp(2rem,7vw,3.8rem);font-weight:800;text-align:center;margin:15px 0 4px;color:#31543f}
+    .meaning{text-align:center;font-size:1.5rem;margin:0 0 18px}.center{text-align:center}.stack{display:grid;gap:12px}.choice{width:100%;text-align:left;background:#e8efe8;color:#26352d}.choice:hover{background:#d9e7da}
+    .feedback{min-height:30px;font-weight:700;margin:10px 0}.ok{color:#277044}.bad{color:#a13d37}
+    .progress{height:10px;border-radius:10px;background:#e3e9e1;overflow:hidden}.progress>span{display:block;height:100%;background:#79a77e}
+    .word-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;margin:8px 0;align-items:start}.word-row input{min-width:0;font-size:.92rem;padding:10px}
+    .lesson-admin{border-top:1px solid #e2e8e0;padding-top:18px;margin-top:18px}.admin-list{display:grid;gap:10px;margin-top:14px}
+    .admin-item{background:#f4f7f2;border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .small{font-size:.9rem}.notice{background:#fff4d8;border:1px solid #efd99b;border-radius:12px;padding:12px;margin:14px 0}
+    footer{text-align:center;color:#718074;padding:25px}footer button{padding:7px 12px;font-size:.85rem}
+    @media(max-width:600px){main{padding:22px 14px 50px}.top{padding:12px 14px}.word-row{grid-template-columns:1fr 1fr}.word-row button{grid-column:span 2}.row{display:block}.lesson-card,.panel,.word-card{padding:18px}}
+  </style>
+</head>
+<body>
+<header><div class="top">
+  <a class="brand" href="#" onclick="goHome();return false">Angleščina po slovensko</a>
+  <div id="userbar" class="userbar"></div>
+</div></header>
+<main id="app"><div class="panel center"><p>Nalaganje …</p></div></main>
+<footer><button class="secondary" onclick="showAdmin()">Urejanje lekcij</button></footer>
+<script>
+const API = "https://ngtkrtabbxrwduleenwn.supabase.co/functions/v1/learn-english";
+const app = document.getElementById("app");
+const userbar = document.getElementById("userbar");
+const state = {username:"",data:{lessons:[],progress:[]},lesson:null,words:[],index:0,correct:0,mode:"",adminPassword:"",adminLessons:[],editing:null};
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(action, extra={}){
+  const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error||"Povezava ni uspela.");
+  return data;
+}
+function setUserbar(){
+  userbar.innerHTML=state.username ? '<span class="small">Uči se: <strong>'+esc(state.username)+'</strong></span><button class="secondary small" onclick="switchUser()">Zamenjaj učenca</button>' : "";
+}
+async function startAs(name){
+  if(!name.trim()){alert("Vpišite uporabniško ime.");return}
+  state.username=name;
+  localStorage.setItem("learnEnglishUsername",name);
+  setUserbar();
+  app.innerHTML='<div class="panel center">Odpiram lekcije …</div>';
+  try{state.data=await api("learner-data",{username:name});renderHome()}
+  catch(e){app.innerHTML='<div class="panel"><p class="bad">'+esc(e.message)+'</p><button onclick="showLogin()">Poskusi znova</button></div>'}
+}
+function showLogin(){
+  setUserbar();
+  app.innerHTML='<section class="panel"><h1 class="welcome">Dobrodošli!</h1><p>Vpišite svoje ime ali vzdevek. Tako bomo shranili vaš napredek.</p><div class="notice small">Uporabniško ime ni geslo. Kdor pozna ime, lahko odpre isti napredek.</div><form onsubmit="event.preventDefault();startAs(document.getElementById(\'username\').value)"><label for="username">Uporabniško ime</label><input id="username" maxlength="80" autocomplete="name" required><p><button type="submit">Začni učenje</button></p></form></section>';
+}
+function switchUser(){localStorage.removeItem("learnEnglishUsername");state.username="";state.data={lessons:[],progress:[]};showLogin()}
+function goHome(){if(!state.username){showLogin();return}refreshHome()}
+async function refreshHome(){try{state.data=await api("learner-data",{username:state.username});renderHome()}catch(e){app.innerHTML='<div class="panel bad">'+esc(e.message)+'</div>'}}
+function wordProgress(id){return state.data.progress.find(p=>p.word_id===id)||{correct_count:0,incorrect_count:0}}
+function renderHome(){
+  setUserbar();
+  const lessons=state.data.lessons||[];
+  let out='<h1 class="welcome">Živjo, '+esc(state.username)+'!</h1><p class="muted">Izberite lekcijo. Najprej spoznajte besede, nato jih vadite.</p>';
+  if(!lessons.length) out+='<section class="panel"><h2>Prve lekcije še pripravljamo</h2><p>Ko bodo lekcije dodane, se bodo prikazale tukaj.</p></section>';
+  out+='<div class="grid">'+lessons.map(l=>'<article class="lesson-card"><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.description||"")+'</p><p>'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</p><div class="actions"><button onclick="learnLesson(\''+l.id+'\')">Spoznaj besede</button><button class="secondary" onclick="beginPractice(\''+l.id+'\',\'choice\')">Izbirni odgovor</button><button class="secondary" onclick="beginPractice(\''+l.id+'\',\'typing\')">Vpiši besedo</button></div></article>').join("")+'</div>';
+  app.innerHTML=out;
+}
+function getLesson(id){return state.data.lessons.find(l=>l.id===id)}
+function learnLesson(id){
+  state.lesson=getLesson(id);if(!state.lesson||!state.lesson.words.length)return;
+  state.words=state.lesson.words;state.index=0;state.mode="learn";renderLearn();
+}
+function renderLearn(){
+  const w=state.words[state.index];
+  app.innerHTML='<section class="word-card"><p class="muted center">Lekcija: '+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="big">'+esc(w.english)+'</div><p class="meaning">'+esc(w.slovenian)+'</p>'+(w.example_english?'<p class="center"><em>'+esc(w.example_english)+'</em>'+(w.example_slovenian?'<br>'+esc(w.example_slovenian):"")+'</p>':"")+'<div class="center"><button onclick="nextLearn()">Naprej</button></div></section>';
+}
+function nextLearn(){if(state.index+1<state.words.length){state.index++;renderLearn()}else{app.innerHTML='<section class="panel center"><h1 class="welcome">Odlično!</h1><p>Besede ste spoznali. Zdaj jih poskusite priklicati iz spomina.</p><div class="actions" style="justify-content:center"><button onclick="beginPractice(\''+state.lesson.id+'\',\'choice\')">Izbirni odgovor</button><button class="secondary" onclick="beginPractice(\''+state.lesson.id+'\',\'typing\')">Vpiši besedo</button><button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>'}}
+function beginPractice(id,mode){
+  state.lesson=getLesson(id);if(!state.lesson||!state.lesson.words.length)return;
+  state.words=[...state.lesson.words].sort(()=>Math.random()-.5);state.index=0;state.correct=0;state.mode=mode;renderQuestion();
+}
+function normalise(s){return String(s||"").trim().toLocaleLowerCase("en").replace(/\s+/g," ")}
+function renderQuestion(){
+  if(state.index>=state.words.length){finishPractice();return}
+  const w=state.words[state.index];const progress=Math.round(state.index/state.words.length*100);
+  if(state.mode==="choice"){
+    const pool=(state.data.lessons||[]).flatMap(l=>l.words).filter(x=>x.id!==w.id);
+    const distractors=pool.sort(()=>Math.random()-.5).slice(0,3).map(x=>x.english);
+    const choices=[w.english,...distractors].sort(()=>Math.random()-.5);
+    app.innerHTML='<section class="word-card"><p class="muted center">'+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+progress+'%"></span></div><p class="center">Kako je po angleško?</p><div class="big">'+esc(w.slovenian)+'</div><div class="stack">'+choices.map(c=>'<button class="choice" onclick="answerChoice(this,\''+encodeURIComponent(c)+'\')">'+esc(c)+'</button>').join("")+'</div><p id="feedback" class="feedback center" aria-live="polite"></p><div class="center"><button id="nextQ" style="display:none" onclick="advance()">Naprej</button></div></section>';
+  }else{
+    app.innerHTML='<section class="word-card"><p class="muted center">'+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+progress+'%"></span></div><p class="center">Vpišite angleško besedo za:</p><div class="big">'+esc(w.slovenian)+'</div><form class="stack" onsubmit="event.preventDefault();answerTyped()"><label for="typed" class="center">Angleška beseda</label><input id="typed" autocomplete="off" autocapitalize="off" required><button type="submit">Preveri</button></form><p id="feedback" class="feedback center" aria-live="polite"></p><div class="center"><button id="nextQ" style="display:none" onclick="advance()">Naprej</button></div></section>';
+    document.getElementById("typed").focus();
+  }
+}
+async function saveAnswer(w,correct){try{await api("answer",{username:state.username,wordId:w.id,correct})}catch(e){console.error(e)}}
+function answerChoice(button,encoded){
+  const w=state.words[state.index],value=decodeURIComponent(encoded),correct=normalise(value)===normalise(w.english);
+  document.querySelectorAll(".choice").forEach(b=>b.disabled=true);
+  const f=document.getElementById("feedback");f.className="feedback center "+(correct?"ok":"bad");f.textContent=correct?"Pravilno!":"Pravilen odgovor: "+w.english;
+  if(correct)state.correct++;saveAnswer(w,correct);document.getElementById("nextQ").style.display="inline-block";
+}
+function answerTyped(){
+  const w=state.words[state.index],value=document.getElementById("typed").value,correct=normalise(value)===normalise(w.english);
+  document.getElementById("typed").disabled=true;
+  const f=document.getElementById("feedback");f.className="feedback center "+(correct?"ok":"bad");f.textContent=correct?"Pravilno!":"Pravilen odgovor: "+w.english;
+  if(correct)state.correct++;saveAnswer(w,correct);document.getElementById("nextQ").style.display="inline-block";
+}
+function advance(){state.index++;renderQuestion()}
+function finishPractice(){
+  app.innerHTML='<section class="panel center"><h1 class="welcome">Vaja je končana</h1><p>Pravilno ste odgovorili na <strong>'+state.correct+' od '+state.words.length+'</strong> vprašanj.</p><div class="actions" style="justify-content:center"><button onclick="beginPractice(\''+state.lesson.id+'\',\''+state.mode+'\')">Ponovi vajo</button><button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>';
+}
+function showAdmin(){
+  setUserbar();
+  app.innerHTML='<section class="panel"><h1 class="welcome">Urejanje lekcij</h1><p>Dodajajte besede in pripravljajte vaje.</p><div class="notice small">Ta vstop je ločen od uporabniških imen učencev.</div><div class="actions"><button onclick="adminLoginForm()">Prijava skrbnika</button><button class="secondary" onclick="adminSetupForm()">Prva nastavitev gesla</button><button class="secondary" onclick="goHome()">Nazaj</button></div></section>';
+}
+function adminLoginForm(){
+  app.innerHTML='<section class="panel"><h1 class="welcome">Prijava skrbnika</h1><form onsubmit="event.preventDefault();adminLogin(document.getElementById(\'admin-password\').value)"><label for="admin-password">Geslo skrbnika</label><input id="admin-password" type="password" autocomplete="current-password" required><p><button>Prijava</button> <button type="button" class="secondary" onclick="showAdmin()">Nazaj</button></p></form><p id="admin-error" class="bad"></p></section>';
+}
+function adminSetupForm(){
+  app.innerHTML='<section class="panel"><h1 class="welcome">Prva nastavitev</h1><p>Vnesite enkratno nastavitveno kodo, nato izberite svoje geslo skrbnika.</p><form onsubmit="event.preventDefault();adminSetup()"><label for="setup-token">Enkratna nastavitvena koda</label><input id="setup-token" type="password" autocomplete="off" required><label for="new-admin-password">Novo geslo (najmanj 10 znakov)</label><input id="new-admin-password" type="password" minlength="10" autocomplete="new-password" required><p><button>Nastavi geslo</button> <button type="button" class="secondary" onclick="showAdmin()">Nazaj</button></p></form><p id="admin-error" class="bad"></p></section>';
+}
+async function adminSetup(){
+  const setupToken=document.getElementById("setup-token").value,password=document.getElementById("new-admin-password").value;
+  try{await api("admin-setup",{setupToken,password});state.adminPassword=password;await loadAdmin()}catch(e){document.getElementById("admin-error").textContent=e.message}
+}
+async function adminLogin(password){
+  try{await api("admin-data",{password});state.adminPassword=password;await loadAdmin()}catch(e){document.getElementById("admin-error").textContent=e.message}
+}
+async function loadAdmin(){
+  try{const data=await api("admin-data",{password:state.adminPassword});state.adminLessons=data.lessons||[];state.editing=null;renderAdmin()}catch(e){app.innerHTML='<section class="panel"><p class="bad">'+esc(e.message)+'</p><button onclick="adminLoginForm()">Poskusi znova</button></section>'}
+}
+function renderAdmin(){
+  app.innerHTML='<section class="panel" style="max-width:850px"><h1 class="welcome">Urejanje lekcij</h1><p class="muted">Naslov, opis in pari angleška beseda / slovenski pomen.</p><button onclick="editLesson(null)">+ Nova lekcija</button><div class="admin-list">'+state.adminLessons.map(l=>'<div class="admin-item"><span><strong>'+esc(l.title)+'</strong><br><span class="small muted">'+l.words.length+' besed · '+(l.is_published?"objavljena":"skrita")+'</span></span><span class="actions"><button class="secondary" onclick="editLesson(\''+l.id+'\')">Uredi</button><button class="danger" onclick="deleteLesson(\''+l.id+'\')">Izbriši</button></span></div>').join("")+'</div><div id="editor"></div><p><button class="secondary" onclick="showAdmin()">Odjava</button></p></section>';
+}
+function editLesson(id){
+  const l=id?state.adminLessons.find(x=>x.id===id):{id:"",title:"",description:"",sort_order:state.adminLessons.length+1,is_published:true,words:[]};
+  state.editing=JSON.parse(JSON.stringify(l));renderEditor();
+}
+function renderEditor(){
+  const l=state.editing;if(!l)return;
+  document.getElementById("editor").innerHTML='<div class="lesson-admin"><h2>'+(l.id?"Uredi lekcijo":"Nova lekcija")+'</h2><label for="lesson-title">Naslov lekcije</label><input id="lesson-title" maxlength="120" value="'+esc(l.title)+'"><label for="lesson-description">Opis (neobvezno)</label><textarea id="lesson-description">'+esc(l.description)+'</textarea><div class="row"><label>Vrstni red<input id="lesson-order" type="number" value="'+Number(l.sort_order||0)+'"></label><label><input id="lesson-published" type="checkbox" '+(l.is_published?"checked":"")+' style="width:auto"> Objavi lekcijo</label></div><h3>Besede</h3><div id="word-rows">'+l.words.map((w,i)=>wordRow(w,i)).join("")+'</div><p><button class="secondary" onclick="addWord()">+ Dodaj besedo</button></p><button onclick="saveLesson()">Shrani lekcijo</button> <button class="secondary" onclick="state.editing=null;renderAdmin()">Prekliči</button><p id="save-error" class="bad"></p></div>';
+}
+function wordRow(w,i){
+  return '<div class="word-row" data-id="'+esc(w.id||"")+'"><input class="en" aria-label="Angleška beseda" placeholder="English" value="'+esc(w.english)+'"><input class="sl" aria-label="Slovenski pomen" placeholder="Slovensko" value="'+esc(w.slovenian)+'"><input class="ex-en" aria-label="Primer v angleščini" placeholder="Primer (EN)" value="'+esc(w.example_english||"")+'"><input class="ex-sl" aria-label="Prevod primera" placeholder="Primer (SL)" value="'+esc(w.example_slovenian||"")+'"><button class="danger" type="button" onclick="this.parentElement.remove()">Odstrani</button></div>';
+}
+function addWord(){
+  const box=document.getElementById("word-rows");box.insertAdjacentHTML("beforeend",wordRow({english:"",slovenian:"",example_english:"",example_slovenian:""},box.children.length));
+}
+async function saveLesson(){
+  const rows=[...document.querySelectorAll(".word-row")].map((r,i)=>({id:r.dataset.id||undefined,english:r.querySelector(".en").value,slovenian:r.querySelector(".sl").value,example_english:r.querySelector(".ex-en").value,example_slovenian:r.querySelector(".ex-sl").value,sort_order:i+1})).filter(w=>w.english.trim()&&w.slovenian.trim());
+  const lesson={id:state.editing.id||undefined,title:document.getElementById("lesson-title").value,description:document.getElementById("lesson-description").value,sort_order:Number(document.getElementById("lesson-order").value||0),is_published:document.getElementById("lesson-published").checked,words:rows};
+  try{await api("admin-save",{password:state.adminPassword,lesson});await loadAdmin()}catch(e){document.getElementById("save-error").textContent=e.message}
+}
+async function deleteLesson(id){
+  if(!confirm("Izbrišem lekcijo in njene besede?"))return;
+  try{await api("admin-delete",{password:state.adminPassword,lessonId:id});await loadAdmin()}catch(e){alert(e.message)}
+}
+const saved=localStorage.getItem("learnEnglishUsername");
+if(saved)startAs(saved);else showLogin();
+</script>
+</body>
+</html>
