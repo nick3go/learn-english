@@ -104,7 +104,7 @@ function renderHome(){
   const last=findLastLesson(lessons),lastLesson=last&&lessons.find(l=>l.id===last.id);
   if(lastLesson){
     const stage=Number(last.stage),hasStage=[1,2,3].includes(stage);
-    out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">'+(hasStage?"Nazadnje ste reševali":"Nazadnja vadena lekcija")+'</p><h2 style="margin:2px 0">'+esc(lastLesson.title)+'</h2><p style="margin:0 0 10px">Stopnja: '+stageName(hasStage?stage:null)+'</p>';
+    out+='<section class="panel" style="max-width:900px;margin:18px 0;padding:16px 20px"><p class="muted small" style="margin:0">'+(hasStage?"Nazadnje ste reševali":"Nazadnje vadena lekcija")+'</p><h2 style="margin:2px 0">'+esc(lastLesson.title)+'</h2><p style="margin:0 0 10px">Stopnja: '+stageName(hasStage?stage:null)+'</p>';
     if(hasStage)out+='<button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\','+stage+')">Odpri zadnjo stopnjo</button>';
     else out+='<div class="actions"><button onclick="resumeLastLesson(\''+lastLesson.id+'\',1)">1. Besede</button><button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\',2)">2. Izbirni</button><button class="secondary" onclick="resumeLastLesson(\''+lastLesson.id+'\',3)">3. Mešana</button></div>';
     out+='</section>';
