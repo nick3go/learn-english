@@ -7,14 +7,15 @@ A small Slovenian-first English vocabulary app for family use. It includes lesso
 - Static frontend: GitHub Pages
 - Database and backend: Supabase
 - Lesson, learner, and progress tables live in the private `learn_english_private` schema.
-- The Edge Function uses Supabase's server-side service-role key. That key is never sent to the browser or stored in this repository.
+- The browser uses the project's public publishable key and calls narrowly scoped Postgres RPC functions, following the pattern used by the `pi-game` and `g4asistent` projects.
+- No service-role key is present in the browser or repository.
 - Learner profiles contain only a plain-text username. A username is an identifier, not authentication: anyone who knows a learner's username can open that learner's progress.
 
 ## Supabase setup
 
-The migrations in `supabase/migrations` describe the schema and the narrowly scoped database functions. They have already been applied to the connected `small-apps` Supabase project.
+The migrations in `supabase/migrations` describe the private schema and its RPC interface. They have been applied to the connected `small-apps` Supabase project.
 
-The `learn-english` Edge Function is deployed to that project. Its public endpoint is referenced in `index.html`. It allows the GitHub Pages origin and local development origins.
+The old `learn-english` Edge Function is retired and is no longer used by the site. Its deployed endpoint returns HTTP 410.
 
 ## First admin setup
 
@@ -22,7 +23,7 @@ Open **Urejanje lekcij → Prva nastavitev**. Enter the one-time setup code prov
 
 ## GitHub Pages
 
-In the repository, open **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/(root)`, and save. GitHub Pages will publish `index.html`.
+In the repository, choose `main` and `/(root)` as the Pages source. Keep or add a `CNAME` file with your custom domain when using one.
 
 ## Lesson editing
 
