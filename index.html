@@ -28,7 +28,7 @@
     .lesson-admin{border-top:1px solid #e2e8e0;padding-top:18px;margin-top:18px}.admin-list{display:grid;gap:10px;margin-top:14px}
     .admin-item{background:#f4f7f2;border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
     .small{font-size:.9rem}.notice{background:#fff4d8;border:1px solid #efd99b;border-radius:12px;padding:12px;margin:14px 0}
-    footer{text-align:center;color:#718074;padding:24px}footer a{display:inline-block;padding:7px 12px;border:1px solid #d8e2d5;border-radius:999px;color:#607064;text-decoration:none;font-size:.82rem}footer a:hover{background:#e8efe7;color:#31543f}
+    .admin-link-row{text-align:center;margin:26px 0 0}.admin-link-row a{display:inline-block;padding:7px 12px;border:1px solid #d8e2d5;border-radius:999px;color:#607064;text-decoration:none;font-size:.82rem}.admin-link-row a:hover{background:#e8efe7;color:#31543f}
     @media(max-width:600px){main{padding:22px 14px 50px}.top{padding:12px 14px}.home-hero{grid-template-columns:1fr;gap:18px;padding:23px 20px;border-radius:20px}.home-summary{margin-top:14px}.last-session{align-items:flex-start;flex-direction:column;gap:10px;padding:16px}.lesson-grid{grid-template-columns:1fr;gap:12px}.section-heading{margin-top:22px}.word-row{grid-template-columns:1fr 1fr}.word-row button{grid-column:span 2}.row{display:block}.lesson-card,.panel,.word-card{padding:18px}.lesson-card .actions{gap:5px}.lesson-card .actions button{padding:8px 3px;font-size:.74rem}}
   </style>
 </head>
@@ -38,7 +38,7 @@
   <div id="userbar" class="userbar"></div>
 </div></header>
 <main id="app"><div class="panel center"><p>Nalaganje …</p></div></main>
-<footer><a class="small" href="./admin/">Urejanje lekcij</a></footer>
+<footer></footer>
 <script>
 const SUPABASE_URL = "https://ngtkrtabbxrwduleenwn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_eRvwUkoqMNtX7xHTa_w-sQ_5IeedVRV";
@@ -64,7 +64,7 @@ async function startAs(name){
   const entered=String(name||"").trim().toLocaleLowerCase("sl");
   const allowed=["dušan","nuša","nick"];
   if(!entered){alert("Vpišite uporabniško ime.");return}
-  if(!allowed.includes(entered)){alert("Napačno ime. Dovoljena imena so Dušan, Nuša in Nick.");return}
+  if(!allowed.includes(entered)){alert("Napačno ime.");return}
   state.username=entered;
   localStorage.setItem("learnEnglishUsername",entered);
   setUserbar();
@@ -74,7 +74,7 @@ async function startAs(name){
 }
 function showLogin(){
   setUserbar();
-  app.innerHTML='<section class="panel"><h1 class="welcome">Dobrodošli!</h1><p>Vpišite svoje ime ali vzdevek. Tako bomo shranili vaš napredek.</p><div class="notice small">Uporabniško ime ni geslo. Kdor pozna ime, lahko odpre isti napredek.</div><form onsubmit="event.preventDefault();startAs(document.getElementById(\'username\').value)"><label for="username">Uporabniško ime</label><input id="username" maxlength="80" autocomplete="name" required><p><button type="submit">Začni učenje</button></p></form></section>';
+  app.innerHTML='<section class="panel"><h1 class="welcome">Dobrodošli!</h1><p>Vpišite svoje ime ali vzdevek. Tako bomo shranili vaš napredek.</p><form onsubmit="event.preventDefault();startAs(document.getElementById(\'username\').value)"><label for="username">Uporabniško ime</label><input id="username" maxlength="80" autocomplete="name" required><p><button type="submit">Začni učenje</button></p></form></section>';
 }
 function switchUser(){localStorage.removeItem("learnEnglishUsername");state.username="";state.data={lessons:[],progress:[]};showLogin()}
 function goHome(){if(!state.username){showLogin();return}refreshHome()}
@@ -117,6 +117,7 @@ function renderHome(){
   else out+='<div class="lesson-grid">'+lessons.map((l,i)=>'<article class="lesson-card"><div class="lesson-card-top"><div><p class="eyebrow">Lekcija '+String(i+1).padStart(2,"0")+'</p><h2>'+esc(l.title)+'</h2></div><span class="word-count">'+l.words.length+' '+(l.words.length===1?"beseda":l.words.length===2?"besedi":"besed")+'</span></div>'+(l.description?'<p class="muted">'+esc(l.description)+'</p>':'<p class="muted">Spoznaj besede in jih utrdi z vajo.</p>')+'<div class="actions"><button onclick="startLesson(\''+l.id+'\',1)">1 · Besede</button><button class="secondary" onclick="startLesson(\''+l.id+'\',2)">2 · Izbirni</button><button class="secondary" onclick="startLesson(\''+l.id+'\',3)">3 · Mešana</button></div></article>').join("")+'</div>';
   const practiced=(state.data.progress||[]).length;
   if(practiced)out+='<p class="muted small center">Vadili ste že '+practiced+' besed.</p>';
+  out+='<p class="admin-link-row"><a class="small" href="./admin/">Urejanje lekcij</a></p>';
   app.innerHTML=out;
 }
 function getLesson(id){return state.data.lessons.find(l=>l.id===id)}
@@ -222,13 +223,19 @@ function answerQuiz(value,choiceCorrect=null){
   document.getElementById("nextQ").style.display="inline-block";
 }
 function advance(){state.queue.shift();renderStageQuestion()}
+function repeatStage(stage){
+  if(stage===1)startLesson(state.lesson.id,1);
+  else beginStage(stage);
+}
 function stageComplete(stage){
-  if(stage===3){
-    app.innerHTML='<section class="panel center"><h1 class="welcome">Lekcija končana!</h1><p>Uspešno ste rešili vse naloge, tudi tiste, ki ste jih prej zgrešili.</p><div class="actions" style="justify-content:center"><button onclick="startLesson(\''+state.lesson.id+'\',1)">Ponovi lekcijo</button><button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>';
-    return;
+  const title=stage===3?"Vaja končana!":"Stopnja končana!";
+  const description=stage===1?"Vse besede ste spoznali in prepisali.":stage===2?"Vse naloge te stopnje so rešene.":"Uspešno ste rešili vse naloge, tudi tiste, ki ste jih prej zgrešili.";
+  let nextButton="";
+  if(stage<3){
+    const next=stage+1,label=next===2?"izbirnih odgovorov":"mešane vaje";
+    nextButton='<button onclick="beginStage('+next+')">Nadaljuj na '+next+'. stopnjo · '+label+'</button>';
   }
-  const next=stage+1,label=next===2?"izbirnih odgovorov":"mešane vaje";
-  app.innerHTML='<section class="panel center"><h1 class="welcome">Stopnja končana!</h1><p>'+ (stage===1?"Vse besede ste spoznali.":"Vse naloge te stopnje so rešene.")+'</p><div class="actions" style="justify-content:center"><button onclick="beginStage('+next+')">Nadaljuj na '+next+'. stopnjo · '+label+'</button><button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>';
+  app.innerHTML='<section class="panel center"><h1 class="welcome">'+title+'</h1><p>'+description+'</p><div class="actions" style="justify-content:center"><button class="secondary" onclick="repeatStage('+stage+')">Ponovi '+stage+'. stopnjo</button>'+nextButton+'<button class="secondary" onclick="goHome()">Nazaj na lekcije</button></div></section>';
 }
 const saved=localStorage.getItem("learnEnglishUsername");
 if(saved && ["dušan","nuša","nick"].includes(saved.trim().toLocaleLowerCase("sl")))startAs(saved);else{if(saved)localStorage.removeItem("learnEnglishUsername");showLogin()}
