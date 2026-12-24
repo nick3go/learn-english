@@ -124,7 +124,7 @@ function startLesson(id,stage){
   state.lesson=getLesson(id);if(!state.lesson||!state.lesson.words.length)return;
   state.words=state.lesson.words;
   localStorage.setItem("learnEnglishLastLesson",JSON.stringify({id:state.lesson.id,title:state.lesson.title,stage:Number(stage)}));
-  if(stage===1){state.index=0;state.mode="learn";renderLearn()}
+  if(stage===1){state.index=0;state.mode="learn";state.learnPhase="cards";renderLearn()}
   else beginStage(stage);
 }
 function learnLesson(id){startLesson(id,1)}
@@ -133,9 +133,38 @@ function englishDisplay(word){
 }
 function renderLearn(){
   const w=state.words[state.index];
-  app.innerHTML='<section class="word-card"><p class="muted center">1. stopnja · '+esc(state.lesson.title)+' · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+Math.round((state.index+1)/state.words.length*100)+'%"></span></div><div class="big">'+englishDisplay(w)+'</div><p class="meaning">'+esc(w.slovenian)+'</p><div class="center"><button onclick="nextLearn()">'+(state.index+1<state.words.length?"Naprej":"Dokončaj stopnjo")+'</button></div></section>';
+  const progress=Math.round((state.index+1)/state.words.length*100);
+  if(state.learnPhase==="copy"){
+    app.innerHTML='<section class="word-card"><p class="muted center">1. stopnja · Prepisovanje · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+progress+'%"></span></div><p class="center">Prepiši angleško besedo</p><div class="big">'+englishDisplay(w)+'</div><p class="meaning">'+esc(w.slovenian)+'</p><form class="stack" onsubmit="event.preventDefault();checkCopy()"><label for="copy-answer" class="center">Angleško prepiši v polje</label><input id="copy-answer" autocomplete="off" autocapitalize="off" required><button type="submit">Preveri prepis</button></form><p id="copy-feedback" class="feedback center" aria-live="polite"></p></section>';
+    document.getElementById("copy-answer").focus();
+    return;
+  }
+  app.innerHTML='<section class="word-card"><p class="muted center">1. stopnja · Kartice · '+(state.index+1)+' / '+state.words.length+'</p><div class="progress"><span style="width:'+progress+'%"></span></div><div class="big">'+englishDisplay(w)+'</div><p class="meaning">'+esc(w.slovenian)+'</p><div class="center"><button onclick="nextLearn()">'+(state.index+1<state.words.length?"Naprej":"Začni prepisovanje")+'</button></div></section>';
 }
-function nextLearn(){if(state.index+1<state.words.length){state.index++;renderLearn()}else stageComplete(1)}
+function nextLearn(){
+  if(state.learnPhase==="cards"){
+    if(state.index+1<state.words.length){state.index++;renderLearn()}
+    else{state.learnPhase="copy";state.index=0;renderLearn()}
+  }else if(state.index+1<state.words.length){state.index++;renderLearn()}
+  else stageComplete(1);
+}
+function checkCopy(){
+  const w=state.words[state.index],input=document.getElementById("copy-answer");
+  const correct=normalise(input.value)===normalise(w.english);
+  saveAnswer(w,correct);
+  const feedback=document.getElementById("copy-feedback");
+  feedback.className="feedback center "+(correct?"ok":"bad");
+  if(correct){
+    feedback.textContent="Pravilno!";
+    input.disabled=true;
+    document.querySelector("#copy-answer").form.querySelector("button").disabled=true;
+    setTimeout(()=>{if(state.learnPhase==="copy"){if(state.index+1<state.words.length){state.index++;renderLearn()}else stageComplete(1)}},350);
+  }else{
+    feedback.textContent="Prepis se ne ujema. Poskusi še enkrat.";
+    input.focus();
+    input.select();
+  }
+}
 function makeTask(word,direction,type){return {word,direction,type}}
 function beginStage(stage){
   state.stage=stage;state.completed=0;
