@@ -203,7 +203,7 @@ function renderStageQuestion(){
       const correct=normalise(choice)===normalise(answer);
       const word=!fromEnglish?state.words.find(x=>normalise(x.english)===normalise(choice)):null;
       const label=word?englishDisplay(word):esc(choice);
-      return '<button class="choice" data-correct="'+correct+'" onclick="answerQuiz(\'\',this.dataset.correct===\'true\')">'+label+'</button>';
+      return '<button class="choice" data-correct="'+correct+'" onclick="answerQuiz(\'\',this.dataset.correct===\'true\',this)">'+label+'</button>';
     }).join("")+'</div>';
   }else{
     body+='<form class="stack" onsubmit="event.preventDefault();answerQuiz(document.getElementById(\'typed-answer\').value)"><label for="typed-answer" class="center">'+(fromEnglish?"Slovenski pomen":"Angleška beseda")+'</label><input id="typed-answer" autocomplete="off" autocapitalize="off" required><button type="submit">Preveri</button></form>';
@@ -212,15 +212,24 @@ function renderStageQuestion(){
   if(q.type==="writing")document.getElementById("typed-answer").focus();
 }
 async function saveAnswer(w,correct){try{await api("answer",{username:state.username,wordId:w.id,correct})}catch(e){console.error(e)}}
-function answerQuiz(value,choiceCorrect=null){
+function answerQuiz(value,choiceCorrect=null,selectedButton=null){
   const q=state.queue[0],w=q.word,fromEnglish=q.direction==="en-sl";
   const expected=fromEnglish?w.slovenian:w.english;
   const correct=choiceCorrect===null?normalise(value)===normalise(expected):choiceCorrect;
-  document.querySelectorAll(".choice, #typed-answer, form button").forEach(el=>el.disabled=true);
-  const f=document.getElementById("feedback");f.className="feedback center "+(correct?"ok":"bad");f.textContent=correct?"Pravilno!":"Pravilen odgovor: "+expected;
+  const f=document.getElementById("feedback");
+  f.className="feedback center "+(correct?"ok":"bad");
   saveAnswer(w,correct);
-  if(correct)state.completed++;else state.queue.push(q);
-  document.getElementById("nextQ").style.display="inline-block";
+  if(correct){
+    f.textContent="Pravilno!";
+    document.querySelectorAll(".choice, #typed-answer, form button").forEach(el=>el.disabled=true);
+    state.completed++;
+    document.getElementById("nextQ").style.display="inline-block";
+  }else{
+    f.textContent="Napačno. Poskusi znova — na naslednjo nalogo greš po pravilnem odgovoru.";
+    if(selectedButton)selectedButton.disabled=true;
+    const input=document.getElementById("typed-answer");
+    if(input){input.focus();input.select()}
+  }
 }
 function advance(){state.queue.shift();renderStageQuestion()}
 function repeatStage(stage){
